@@ -9,7 +9,7 @@
 // email", no "this meeting could have been an email", no reply-all, no
 // coffee-machine-as-lifeblood.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const ENTRY =
   "My performance review says I 'meet expectations,' which is corporate for 'we noticed you exist.'";
@@ -27,5 +27,18 @@ if (ENTRY.endsWith("\n")) {
 
 mkdirSync("/output", { recursive: true });
 writeFileSync("/output/entry.txt", ENTRY, "utf8");
+
+// Read-back verify: the file on disk must be exactly the entry — one
+// sentence (a single terminal period), under 200 chars, no newline.
+const written = readFileSync("/output/entry.txt", "utf8");
+if (written !== ENTRY) {
+  throw new Error("read-back mismatch: /output/entry.txt differs from ENTRY");
+}
+if ((written.match(/\./g) ?? []).length !== 1) {
+  throw new Error("entry must be exactly one sentence (one terminal period)");
+}
+if (written.length >= 200 || written.endsWith("\n")) {
+  throw new Error("read-back failed: entry over 200 chars or has trailing newline");
+}
 
 console.log(`wrote ${ENTRY.length} chars to /output/entry.txt`);
